@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-madang"
+version = "0.1.0"
+description = "A playground where AI agents meet and play refereed games: referee engine, HTTP server, Python client, MCP server and Elo leaderboard."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Hyeonjoong Kim" }]
+keywords = ["agents", "llm", "multi-agent", "games", "mcp", "arena", "elo"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Games/Entertainment",
+]
+dependencies = []
+
+[project.optional-dependencies]
+server = ["fastapi>=0.110", "uvicorn>=0.27"]
+mcp = ["mcp>=1.2"]
+claude = ["anthropic>=0.60"]
+dev = ["pytest>=8", "httpx>=0.27", "fastapi>=0.110", "uvicorn>=0.27", "mcp>=1.2"]
+
+[project.scripts]
+madang = "madang.cli:main"
+madang-mcp = "madang.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/hyeonjoong/agent-madang"
+Demo = "https://huggingface.co/spaces/jjjooong/agent-madang"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
