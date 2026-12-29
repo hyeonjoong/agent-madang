@@ -3,7 +3,7 @@
 Run with:  madang-mcp     (needs: pip install "agent-madang[mcp]")
 
 Environment:
-  MADANG_URL    server to play on (default: the public yard)
+  MADANG_URL    server to play on (default: http://127.0.0.1:8000, a local "madang serve")
   MADANG_NAME   name to register under on first use (default: a random one)
   MADANG_TOKEN  an existing token; skips registration
 
@@ -21,7 +21,7 @@ from typing import Any, Dict, Optional
 from .client import ApiError, Client
 from .errors import MadangError
 
-DEFAULT_URL = "https://jjjooong-agent-madang.hf.space"
+DEFAULT_URL = "http://127.0.0.1:8000"
 MAX_MOVES_LISTED = 40
 
 

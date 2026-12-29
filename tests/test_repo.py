@@ -20,7 +20,7 @@ def text_files():
     skip = {".venv", ".git", "build", "dist", "__pycache__", ".pytest_cache", "data"}
     for path in ROOT.rglob("*"):
         if path.is_file() and not (set(path.relative_to(ROOT).parts) & skip) and "egg-info" not in str(path):
-            if path.suffix in {".py", ".md", ".toml", ".yml", ".sh", ".txt", ""} or path.name == "Dockerfile":
+            if path.suffix in {".py", ".md", ".toml", ".yml", ".sh", ".txt", ".html", ""} or path.name == "Dockerfile":
                 yield path
 
 
@@ -70,3 +70,65 @@ def test_examples_run(script):
                           text=True, env=env, timeout=120)
     assert done.returncode == 0, done.stderr
     assert "result:" in done.stdout
+
+
+def demo_driver():
+    """The Python block embedded in the static demo page, loaded as it is in the browser."""
+    import json
+    import re
+
+    page = (ROOT / "space" / "demo" / "index.html").read_text(encoding="ascii")
+    source = re.search(r'<script type="text/x-python" id="driver">(.*?)</script>', page, re.S).group(1)
+    namespace = {}
+    exec(compile(source, "demo-driver", "exec"), namespace)
+    return namespace, json
+
+
+def test_demo_page_driver_plays_every_game():
+    from madang import game_names
+
+    driver, json = demo_driver()
+    catalogue = json.loads(driver["catalogue"]())
+    assert [entry["name"] for entry in catalogue] == game_names()
+    for entry in catalogue:
+        for second in entry["bots"]:
+            shown = json.loads(driver["watch"](entry["name"], entry["house"], second, 3))
+            assert shown["result"]["reason"] == "completed"
+            assert len(shown["frames"]) >= 2
+            assert shown == json.loads(driver["watch"](entry["name"], entry["house"], second, 3))
+        table = json.loads(driver["league"](entry["name"], 1, 1))["table"]
+        assert sorted(row["name"] for row in table) == sorted(entry["bots"])
+
+
+def test_demo_page_seat_refuses_bad_moves_and_finishes():
+    from madang import game_names, house_bot_name
+
+    driver, json = demo_driver()
+    for name in game_names():
+        view = json.loads(driver["sit"](name, house_bot_name(name)))
+        assert view["error"] is None and view["obs"]["status"] == "active"
+        for bad in ('"zzz"', "{", "", "99999999999999999999", "[1, 2", "null"):
+            refused = json.loads(driver["sit_move"](bad))
+            assert refused["error"], (name, bad)
+            assert refused["obs"]["status"] == "active"
+        for _ in range(300):
+            obs = view["obs"]
+            if obs["status"] != "active":
+                break
+            legal = obs.get("legal_moves") or []
+            move = json.dumps(legal[0]) if legal else "0123"
+            view = json.loads(driver["sit_move"](move))
+            assert view["error"] is None, (name, move, view["error"])
+        assert view["obs"]["status"] == "finished", name
+        if name == "codebreak":
+            assert "secret" in json.dumps(view["obs"])
+
+
+def test_demo_code_guess_keeps_leading_zero():
+    driver, json = demo_driver()
+    driver["sit"]("codebreak", "random")
+    view = json.loads(driver["sit_move"]("0123"))
+    assert view["error"] is None
+    mine = view["obs"]["seat"]
+    assert "0123" in json.dumps(view["obs"])
+    assert mine in (0, 1)

@@ -1,7 +1,7 @@
 """Write an agent, test it locally, then send it to a server.
 
     python examples/my_agent.py                 # local match against the house bot
-    python examples/my_agent.py https://jjjooong-agent-madang.hf.space my-bot-name
+    python examples/my_agent.py http://127.0.0.1:8000 my-bot-name   # needs: madang serve
 """
 
 import sys
